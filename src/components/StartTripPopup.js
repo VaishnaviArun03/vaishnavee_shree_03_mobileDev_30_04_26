@@ -18,23 +18,19 @@ export default function StartTripPopup({ visible, tripData, onClose, token }) {
 
         <TouchableOpacity
           style={styles.startTripButton}
-    //       onPress={() => {
-    //          console.log("🟢 START POPUP tripData ID:", tripData?.id);
-    // console.log("🟢 START POPUP FULL DATA:", tripData);
-    //         onClose();
-    //         navigation.navigate("MapScreen", { tripData, token });
-    //       }}
+   
   onPress={() => {
   console.log("🟢 START POPUP tripData:", tripData);
 
   onClose();
 
   const leg = tripData?.leg || "A_TO_B";
-
+console.log("🚨 NAV leg:", leg);
   if (
     leg === "B_TO_A" &&
-    tripData.trip_type === "twoway" &&
-    tripData.two_way_is_active
+    tripData.way === "two_way" 
+    // tripData.two_way_is_active
+  
   ) {
     const returnTripData = buildReturnTripData({
       ...tripData,

@@ -29,10 +29,10 @@ export default function MapScreen({ route, navigation }) {
   const isShuttle = tripType === "shuttle";
 
 
-console.log("🟡 MAP SCREEN RECEIVED tripData:", tripData?.id);
-console.log("🟡 FULL tripData:", tripData);
-  
-const [routePoints, setRoutePoints] = useState(
+  console.log("🟡 MAP SCREEN RECEIVED tripData:", tripData?.id);
+  console.log("🟡 FULL tripData:", tripData);
+
+  const [routePoints, setRoutePoints] = useState(
     (tripData.route_point || []).map(p => ({
       ...p,
       pickup: p.pickup ?? false,
@@ -60,7 +60,7 @@ const [routePoints, setRoutePoints] = useState(
 
   // const allPassengersPicked = routePoints.every(p => p.pickup === true);
   const allPassengersPicked = routePoints.length > 0 &&
-  routePoints.every(p => p.pickup === true);
+    routePoints.every(p => p.pickup === true);
   const [currentPassengerIndex, setCurrentPassengerIndex] = useState(0);
   const [locationId, setLocationId] = useState(null);
   const [driverLocation, setDriverLocation] = useState({
@@ -260,174 +260,174 @@ window.navigateToDestination = function(lat, lng) {
 
 
 
-const endWholeTrip = async () => {
-  try {
-    if (!locationId) {
-      console.log("❌ locationId missing");
-      return;
-    }
-
-    // 🔴 Step 1: Deactivate driver location AND update trip schedule flags
-    const formData = new FormData();
-    formData.append("location_id", locationId);
-
-    const response = await axiosInstance.put(
-      `/api/mobile/location/deactivate/${tripData.driver_id}`,
-      formData,
-      { headers: { "Content-Type": "multipart/form-data" } }
-    );
-
-    if (response.status === 200) {
-      console.log("✅ Trip ended & flags updated via deactivate API");
-
-      // Stop tracking immediately
-      setTripStarted(false);
-
-      // 🔴 Step 2: Navigate to dashboard
-      Alert.alert(
-        "Trip Completed",
-        "Redirecting to Dashboard",
-        [
-          {
-            text: "OK",
-            onPress: () => navigation.navigate("Dashboard"),
-          },
-        ],
-        { cancelable: false }
-      );
-    }
-  } catch (err) {
-    console.log("❌ End trip error:", err?.response?.data || err);
-  }
-};
-
-
-
-console.log("🔵 BEFORE useEffect tripData:", tripData?.id);
-
-useEffect(() => {
-    console.log("🚀 useEffect TRIGGERED");
-  console.log("🚀 tripData inside useEffect:", tripData?.id);
-  const startTrip = async () => {
+  const endWholeTrip = async () => {
     try {
-      console.log("🚀 ===== START TRIP FLOW =====");
+      if (!locationId) {
+        console.log("❌ locationId missing");
+        return;
+      }
 
-      console.log("📌 Trip Data:", {
-        trip_id: tripData.id,
-        driver_id: tripData.driver_id,
-        agency_id: tripData.agency_id,
-        company_id: tripData.company_id,
-        startLat,
-        startLng
-      });
-
-      // 1️⃣ CREATE LOCATION
+      // 🔴 Step 1: Deactivate driver location AND update trip schedule flags
       const formData = new FormData();
-      formData.append("driver_id", tripData.driver_id);
-      formData.append("trip_id", tripData.id);
-      formData.append("agency_id", tripData.agency_id);
-      formData.append("latitude", startLat);
-      formData.append("longitude", startLng);
-      formData.append("speed", 0);
-      formData.append("accuracy", 0);
-      formData.append("company_id", tripData.company_id || null);
-      
-      formData.append("is_active", "true");
-      formData.append("start_date", new Date().toISOString());
-      formData.append("end_date", new Date().toISOString());
+      formData.append("location_id", locationId);
 
-      console.log("📤 Sending LOCATION request...");
-
-      const locRes = await axiosInstance.post(
-        "/api/mobile/location",
+      const response = await axiosInstance.put(
+        `/api/mobile/location/deactivate/${tripData.driver_id}`,
         formData,
         { headers: { "Content-Type": "multipart/form-data" } }
       );
 
-      console.log("📥 LOCATION RESPONSE FULL:", locRes);
-      console.log("📥 LOCATION RESPONSE DATA:", locRes.data);
+      if (response.status === 200) {
+        console.log("✅ Trip ended & flags updated via deactivate API");
 
-      // ✅ IMPORTANT FIX
-      const newLocationId = locRes.data.location_id;
-      console.log("📌 Extracted location_id:", newLocationId);
+        // Stop tracking immediately
+        setTripStarted(false);
 
-      setLocationId(newLocationId);
-
-      if (locRes.status !== 200) {
-        console.log("❌ Location create failed:", locRes.data);
-        return;
+        // 🔴 Step 2: Navigate to dashboard
+        Alert.alert(
+          "Trip Completed",
+          "Redirecting to Dashboard",
+          [
+            {
+              text: "OK",
+              onPress: () => navigation.navigate("Dashboard"),
+            },
+          ],
+          { cancelable: false }
+        );
       }
+    } catch (err) {
+      console.log("❌ End trip error:", err?.response?.data || err);
+    }
+  };
 
-      console.log("✅ Location created successfully");
 
-      // 2️⃣ STORE ROUTE POINTS
-      if (!isShuttle) {
-        console.log("📌 Preparing route points...");
-        console.log("📦 RAW routePoints:", routePoints);
-console.log("📦 tripData.route_point:", tripData?.route_point);
 
-        const minimalPoints = routePoints.map(p => ({
-          
-          passenger_id: p.passenger_id,
-          passenger_name: p.passenger_name,
-          passenger_phone: p.passenger_phone,
-          pickup: p.pickup || false,
-          ispresent: p.ispresent ?? true,
-          timestamp: p.timestamp || new Date().toISOString()
-        }));
+  console.log("🔵 BEFORE useEffect tripData:", tripData?.id);
 
-console.log("📦 FINAL minimalPoints:", minimalPoints);
+  useEffect(() => {
+    console.log("🚀 useEffect TRIGGERED");
+    console.log("🚀 tripData inside useEffect:", tripData?.id);
+    const startTrip = async () => {
+      try {
+        console.log("🚀 ===== START TRIP FLOW =====");
 
-        console.log("📦 Route Points Payload:", minimalPoints);
-
-        console.log("📤 Sending ROUTE POINTS request with:");
-        console.log({
+        console.log("📌 Trip Data:", {
           trip_id: tripData.id,
           driver_id: tripData.driver_id,
           agency_id: tripData.agency_id,
-          location_id: newLocationId, // ✅ FIXED
+          company_id: tripData.company_id,
+          startLat,
+          startLng
         });
 
-        const routeRes = await axiosInstance.post(
-          "/api/mobile/route-points",
-          new URLSearchParams({
+        // 1️⃣ CREATE LOCATION
+        const formData = new FormData();
+        formData.append("driver_id", tripData.driver_id);
+        formData.append("trip_id", tripData.id);
+        formData.append("agency_id", tripData.agency_id);
+        formData.append("latitude", startLat);
+        formData.append("longitude", startLng);
+        formData.append("speed", 0);
+        formData.append("accuracy", 0);
+        formData.append("company_id", tripData.company_id || null);
+
+        formData.append("is_active", "true");
+        formData.append("start_date", new Date().toISOString());
+        formData.append("end_date", new Date().toISOString());
+
+        console.log("📤 Sending LOCATION request...");
+
+        const locRes = await axiosInstance.post(
+          "/api/mobile/location",
+          formData,
+          { headers: { "Content-Type": "multipart/form-data" } }
+        );
+
+        console.log("📥 LOCATION RESPONSE FULL:", locRes);
+        console.log("📥 LOCATION RESPONSE DATA:", locRes.data);
+
+        // ✅ IMPORTANT FIX
+        const newLocationId = locRes.data.location_id;
+        console.log("📌 Extracted location_id:", newLocationId);
+
+        setLocationId(newLocationId);
+
+        if (locRes.status !== 200) {
+          console.log("❌ Location create failed:", locRes.data);
+          return;
+        }
+
+        console.log("✅ Location created successfully");
+
+        // 2️⃣ STORE ROUTE POINTS
+        if (!isShuttle) {
+          console.log("📌 Preparing route points...");
+          console.log("📦 RAW routePoints:", routePoints);
+          console.log("📦 tripData.route_point:", tripData?.route_point);
+
+          const minimalPoints = routePoints.map(p => ({
+
+            passenger_id: p.passenger_id,
+            passenger_name: p.passenger_name,
+            passenger_phone: p.passenger_phone,
+            pickup: p.pickup || false,
+            ispresent: p.ispresent ?? true,
+            timestamp: p.timestamp || new Date().toISOString()
+          }));
+
+          console.log("📦 FINAL minimalPoints:", minimalPoints);
+
+          console.log("📦 Route Points Payload:", minimalPoints);
+
+          console.log("📤 Sending ROUTE POINTS request with:");
+          console.log({
             trip_id: tripData.id,
             driver_id: tripData.driver_id,
             agency_id: tripData.agency_id,
             location_id: newLocationId, // ✅ FIXED
-            route_point: JSON.stringify(minimalPoints),
-          }).toString(),
-          {
-            headers: {
-              "Content-Type": "application/x-www-form-urlencoded",
-            },
+          });
+
+          const routeRes = await axiosInstance.post(
+            "/api/mobile/route-points",
+            new URLSearchParams({
+              trip_id: tripData.id,
+              driver_id: tripData.driver_id,
+              agency_id: tripData.agency_id,
+              location_id: newLocationId, // ✅ FIXED
+              route_point: JSON.stringify(minimalPoints),
+            }).toString(),
+            {
+              headers: {
+                "Content-Type": "application/x-www-form-urlencoded",
+              },
+            }
+          );
+
+          console.log("📥 ROUTE POINT RESPONSE FULL:", routeRes);
+          console.log("📥 ROUTE POINT RESPONSE DATA:", routeRes.data);
+
+          if (routeRes.status !== 200) {
+            console.log("❌ Route points store failed");
+            return;
           }
-        );
 
-        console.log("📥 ROUTE POINT RESPONSE FULL:", routeRes);
-        console.log("📥 ROUTE POINT RESPONSE DATA:", routeRes.data);
-
-        if (routeRes.status !== 200) {
-          console.log("❌ Route points store failed");
-          return;
+          console.log("✅ Route points stored successfully");
         }
 
-        console.log("✅ Route points stored successfully");
+        console.log("🎯 Trip started successfully");
+        setTripStarted(true);
+
+        console.log("🚀 ===== END TRIP FLOW =====");
+
+      } catch (err) {
+        console.log("❌ Start trip error:", err);
+        console.log("❌ Error response:", err.response?.data);
       }
+    };
 
-      console.log("🎯 Trip started successfully");
-      setTripStarted(true);
-
-      console.log("🚀 ===== END TRIP FLOW =====");
-
-    } catch (err) {
-      console.log("❌ Start trip error:", err);
-      console.log("❌ Error response:", err.response?.data);
-    }
-  };
-
-  startTrip();
-}, []);
+    startTrip();
+  }, []);
 
 
   useEffect(() => {
@@ -478,9 +478,9 @@ console.log("📦 FINAL minimalPoints:", minimalPoints);
               currentPassenger.pickup_lng
               // currentPassenger.starting_lng
             );
-console.log("📏 Checking passenger:", currentPassenger?.passenger_name);
-console.log("📏 Distance:", distance);
-console.log("📏 Active ID:", activePassengerId);
+            console.log("📏 Checking passenger:", currentPassenger?.passenger_name);
+            console.log("📏 Distance:", distance);
+            console.log("📏 Active ID:", activePassengerId);
             if (isShuttle) {
               if (distanceToEnd < 100) {
                 console.log("🏁 Shuttle Near End");
@@ -511,7 +511,7 @@ console.log("📏 Active ID:", activePassengerId);
           // tracking effect
           setCurrentStep(prev => {
             if (distanceToEnd < 100 && prev === "final") {
-            // if (distanceToEnd < 100) {
+              // if (distanceToEnd < 100) {
               console.log(" Checking near_end: distance=", distanceToEnd, "prev=", prev);
               console.log(" Near Final Destination");
               return "near_end";
@@ -536,7 +536,11 @@ console.log("📏 Active ID:", activePassengerId);
             formData.append("trip_type", tripData.trip_type);
             formData.append("location_id", locationId);
 
-            await axiosInstance.post("/api/mobile/location", formData, {
+            // await axiosInstance.post("/api/mobile/location", formData, {
+            await axiosInstance.put(
+  `/api/mobile/location/${locationId}`,
+  formData,
+  {
               headers: { "Content-Type": "multipart/form-data" }
             });//dev if not working un comment 571 to 580
 
@@ -634,10 +638,10 @@ console.log("📏 Active ID:", activePassengerId);
                 ? { ...p, ispresent: false }
                 : p
             );
-console.log("📦 Sending routePoints:", updatedPoints);
+            console.log("📦 Sending routePoints:", updatedPoints);
             //  2. Update UI (remove visually)
             setRoutePoints(updatedPoints.filter(p => p.ispresent !== false));
-         
+
 
             //  3. Send FULL array to backend
             try {
@@ -647,9 +651,9 @@ console.log("📦 Sending routePoints:", updatedPoints);
                   trip_id: tripData.id,
                   driver_id: tripData.driver_id,
                   agency_id: tripData.agency_id,
-                   location_id: locationId,   // ✅ FIX
+                  location_id: locationId,   // ✅ FIX
                   route_point: JSON.stringify(updatedPoints),
-                  
+
                 }).toString(),
                 {
                   headers: {
@@ -659,7 +663,7 @@ console.log("📦 Sending routePoints:", updatedPoints);
               );///dev if not working un comment 685 to 700
 
               // if (!res.ok) {
-              if (res.status !== 200){
+              if (res.status !== 200) {
                 console.log(" Failed to update ispresent");
                 return;
               }
@@ -719,7 +723,7 @@ console.log("📦 Sending routePoints:", updatedPoints);
                     : p
                 );
 
-console.log("📦 Sending routePoints (REMOVE):", updatedPoints);
+                console.log("📦 Sending routePoints (REMOVE):", updatedPoints);
 
 
                 setRoutePoints(updatedPoints);
@@ -745,7 +749,7 @@ console.log("📦 Sending routePoints (REMOVE):", updatedPoints);
                   );//dev if not uncomment 781 to 796
 
                   // if (!res.ok) {
-                  if (res.status !== 200){
+                  if (res.status !== 200) {
                     console.log("❌ Failed to update pickup");
                     return;
                   }

@@ -211,11 +211,18 @@ if (!startTime) return;
 const tripStart = startTime.slice(0, 5); //new code upto this
         
 
+// if (
+//           tripStart === currentTime &&
+//           !showStartPopup &&
+//           navigationRef.getCurrentRoute()?.name !== "MapScreen"
+//         ) 
 if (
-          tripStart === currentTime &&
-          !showStartPopup &&
-          navigationRef.getCurrentRoute()?.name !== "MapScreen"
-        ) {
+  tripStart === currentTime &&
+  !showStartPopup &&
+  !["MapScreen", "ReturnMapScreen"].includes(
+    navigationRef.getCurrentRoute()?.name
+  )
+){
           setTripData(trip);
           setShowStartPopup(true);
         }

@@ -54,7 +54,13 @@ export default function TripDetailsScreen({ route, navigation }) {
   const [tripData, setTripData] = useState(null);
   const [showDecline, setShowDecline] = useState(false);
   const [reason, setReason] = useState("");
-  const [driverResponse, setDriverResponse] = useState(null);
+  // const [driverResponse, setDriverResponse] = useState(null);
+ 
+ const [driverResponseOneWay, setDriverResponseOneWay] = useState(null);
+const [driverResponseReturn, setDriverResponseReturn] = useState(null);
+
+
+
 
   // useEffect(() => {
   //   fetchTripDetails();
@@ -101,13 +107,14 @@ console.log("=================================");
       // SET RESPONSE BASED ON LEG
 if (leg === "B_TO_A") {
   console.log("B_TO_A FLOW EXECUTED");
-  setDriverResponse(res.data.driver_response_two_way);
+  setDriverResponseReturn(res.data.driver_response_two_way);
     console.log(
     "Using driver_response_two_way:",
     res.data.driver_response_two_way
   );
 } else {
-  setDriverResponse(res.data.driver_response);
+  // setDriverResponse(res.data.driver_response);
+   setDriverResponseOneWay(res.data.driver_response);
   console.log("driverrespoonse:",res.data.driver_response_two_way);
 }
       console.log("route_point type:", typeof res.data.route_point, JSON.stringify(res.data.route_point));
@@ -117,55 +124,7 @@ if (leg === "B_TO_A") {
     }
   };
 
-//   const updateDriverResponse = async (response, declineReason = null) => {
-//     const formattedResponse =
-//       response === true
-//         ? "accepted"
-//         : response === false
-//         ? "declined"
-//         : response;
 
-//     try {
-//       // await axios.put(
-//       //   `${API_URL}/api/trip-schedules/${trip.id}/driver-response`,
-//       //   {
-//       //     driver_response: formattedResponse,
-//       //     driver_reason: formattedResponse === "declined" ? declineReason : null,
-//       //   },
-//       //   {
-//       //     headers: { Authorization: `Bearer ${token}` },
-//       //   }
-//       // );//local
-//       await axiosInstance.put(
-//   `/api/trip-schedules/${trip.id}/driver-response`,
-//   {
-//     driver_response: formattedResponse,
-//     driver_reason:
-//       formattedResponse === "declined" ? declineReason : null,
-//        leg: leg || "A_TO_B",//added newly fro driverresponse 
-//   }
-// );//dev if not working uncomment 97 to 106
-
-//       setDriverResponse(formattedResponse);
-//       await fetchTripDetails();
-//       console.log("AFTER UPDATE:", res.data.driver_response, res.data.driver_response_two_way);
-
-
-//       if (formattedResponse === "accepted") {
-//         // await scheduleTripNotifications(tripData);
-//         await scheduleTripNotifications(tripData, leg);
-//         Alert.alert(
-//           "Trip Accepted",
-//           "You will be receiving notifications from 5 minutes before your trip time."
-//         );
-//          navigation.goBack();
-//       } else {
-//         Alert.alert("Success", "Trip Declined");
-//       }
-//     } catch (err) {
-//       console.log(err.response?.data || err.message);
-//     }
-//   };
 
 const updateDriverResponse = async (response, declineReason = null) => {
   const formattedResponse =
@@ -194,7 +153,7 @@ const updateDriverResponse = async (response, declineReason = null) => {
               : null,
         }
       );
-
+setDriverResponseOneWay(formattedResponse);
     }
 
     // ================================
@@ -214,13 +173,14 @@ const updateDriverResponse = async (response, declineReason = null) => {
               : null,
         }
       );
-
+ setDriverResponseReturn(formattedResponse);
     }
 
     // ================================
     // LOCAL STATE UPDATE
     // ================================
-    setDriverResponse(formattedResponse);
+    // setDriverResponse(formattedResponse);
+    //  setDriverResponseReturn(formattedResponse);
 
     // REFRESH SCREEN DATA
     await fetchTripDetails();
@@ -664,9 +624,15 @@ const passengers = getPassengers();
           <TouchableOpacity
             style={[
               styles.declineBtn,
-              driverResponse === "declined" && { opacity: 0.5 },
+              // driverResponse === "declined" && { opacity: 0.5 },
+                (leg === "B_TO_A"
+    ? driverResponseReturn === "declined"
+    : driverResponseOneWay === "declined") && { opacity: 0.5 },
             ]}
-            disabled={driverResponse === "declined"}
+            // disabled={driverResponse === "declined"}
+            disabled={leg === "B_TO_A"
+   ? driverResponseReturn === "declined"
+   : driverResponseOneWay === "declined"}
             onPress={() => setShowDecline(true)}
           >
             <Ionicons name="close-circle" size={18} color="#fff" style={{ marginRight: 6 }} />
@@ -675,9 +641,16 @@ const passengers = getPassengers();
           <TouchableOpacity
             style={[
               styles.acceptBtn,
-              driverResponse === "accepted" && { opacity: 0.5 },
+              // driverResponse === "accepted" && { opacity: 0.5 },
+              (leg === "B_TO_A"
+     ? driverResponseReturn === "accepted"
+     : driverResponseOneWay === "accepted") && { opacity: 0.5 },
             ]}
-            disabled={driverResponse === "accepted"}
+            // disabled={driverResponse === "accepted"}
+             disabled={leg === "B_TO_A"
+   ? driverResponseReturn === "accepted"
+   : driverResponseOneWay === "accepted"}
+
             onPress={() => updateDriverResponse("accepted")}
           >
             <Ionicons name="checkmark-circle" size={18} color="#fff" style={{ marginRight: 6 }} />

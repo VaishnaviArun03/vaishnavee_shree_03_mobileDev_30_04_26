@@ -14,57 +14,121 @@ const PANEL_OPEN_HEIGHT = SCREEN_HEIGHT * 0.7;
 const SNAP_TOP = -(PANEL_OPEN_HEIGHT - PANEL_CLOSED_HEIGHT);
 const SNAP_BOTTOM = 0;
 
-export default function MapScreen({ route, navigation }) {
-   const { tripData, token, leg } = route.params;
-const isReturnTrip = leg === "B_TO_A";
+export default function ReturnMapScreen({ route, navigation }) {
+
+  const { tripData, token , leg} = route.params;
+  // const isReturnTrip = tripData?.leg === "B_TO_A";
+  const isReturnTrip =
+  leg === "B_TO_A" ||
+  tripData?.leg === "B_TO_A" ||
+  tripData?.isReturnTrip === true;
+
+  console.log("🔥 FINAL CHECK:", {
+    paramLeg: leg,
+    tripDataLeg: tripData?.leg,
+    isReturnTrip
+  });
+  console.log("🟡 LEG VALUE:", leg);
+  console.log("🟡 isReturnTrip:", isReturnTrip);
   // const { tripData, token } = route.params;
   const webViewRef = useRef(null);
   const [pickedStatus, setPickedStatus] = useState({});
   const [selectedPassenger, setSelectedPassenger] = useState(null);
   const [activePassengerId, setActivePassengerId] = useState(null);
+  const [webKey, setWebKey] = useState(0);
 
-  const startLat = tripData.starting_lat;
-  const startLng = tripData.starting_lng;
-  const endLat = tripData.end_lat;
-  const endLng = tripData.end_lng;
+
+
+  const startLat = isReturnTrip
+    ? tripData.end_lat
+    : tripData.starting_lat;
+
+  const startLng = isReturnTrip
+    ? tripData.end_lng
+    : tripData.starting_lng;
+
+  const endLat = isReturnTrip
+    ? tripData.starting_lat
+    : tripData.end_lat;
+
+  const endLng = isReturnTrip
+    ? tripData.starting_lng
+    : tripData.end_lng;
+
   const tripType = tripData.trip_type;
+  console.log("🟡 tripType:", tripType);
   const isShuttle = tripType === "shuttle";
 
 
-console.log("🟡 MAP SCREEN RECEIVED tripData:", tripData?.id);
-console.log("🟡 FULL tripData:", tripData);
+  console.log("🟡 MAP SCREEN RECEIVED tripData:", tripData?.id);
+  console.log("🟡 FULL tripData:", tripData);
   let parsedRoutePoints = tripData.route_point;
 
-if (typeof parsedRoutePoints === "string") {
-  try {
-    parsedRoutePoints = JSON.parse(parsedRoutePoints);
-  } catch (e) {
-    parsedRoutePoints = [];
-  }
-}
-
-const [routePoints, setRoutePoints] = useState(
-  // (tripData.route_point || []).map(p => {
-    (parsedRoutePoints || []).map(p => {
-    let isDropoff;
-
-    if (leg === "B_TO_A") {
-      // 🔁 reverse logic
-      isDropoff = !p.pickup;
-    } else {
-      // normal
-      isDropoff = p.pickup;
+  if (typeof parsedRoutePoints === "string") {
+    try {
+      parsedRoutePoints = JSON.parse(parsedRoutePoints);
+    } catch (e) {
+      parsedRoutePoints = [];
     }
+  }
 
-    return {
-      ...p,
-      dropoff: isDropoff,
-      ispresent: p.ispresent ?? true
-    };
-  })
-);
+
+
+
+
+
+
+
+
+ const [routePoints, setRoutePoints] = useState([]);
+
+// const [routePoints, setRoutePoints] = useState(
+//     (tripData.route_point || []).map(p => ({
+//       ...p,
+//       pickup: p.pickup ?? false,
+//       ispresent: p.ispresent ?? true
+//     }))
+//   );
+
+const getInitialRoutePoints = () => {
+  let parsed = tripData.route_point;
+
+  if (typeof parsed === "string") {
+    try {
+      parsed = JSON.parse(parsed);
+    } catch {
+      parsed = [];
+    }
+  }
+
+  return (parsed || []).map(p => ({
+    ...p,
+
+    // forward leg
+    pickup: isReturnTrip ? p.pickup : false,
+
+    // return leg
+    dropoff: false,
+
+    ispresent: p.ispresent ?? true
+  }));
+};
+
+useEffect(() => {
+  const initialPoints = getInitialRoutePoints();
+
+  console.log("✅ INITIAL routePoints:", initialPoints);
+
+  setRoutePoints(initialPoints);
+}, [tripData]);
+
+  
+  console.log("🟡 routePoints:", routePoints);
   // const passengers = routePoints;
   const passengers = isShuttle ? [] : routePoints.filter(p => p.ispresent !== false);
+  console.log("🚨 FILTERED passengers:", passengers);
+  console.log("🚨 ORIGINAL routePoints:", routePoints);
+  console.log("🟡 passengers (used in map):", passengers);
 
   const [tripStarted, setTripStarted] = useState(false);
 
@@ -82,9 +146,25 @@ const [routePoints, setRoutePoints] = useState(
   const [currentStep, setCurrentStep] = useState("idle");
   const currentStepRef = useRef(currentStep);
 
-  // const allPassengersPicked = routePoints.every(p => p.pickup === true);
-  const allPassengersPicked = routePoints.length > 0 &&
-  routePoints.every(p => p.dropoff === true);
+  // const allPassengersPicked = routePoints.every(p => p.pickup === true);old
+  // const activePassengers = routePoints.filter(
+  // p => p.ispresent !== false
+// );
+  const allPassengersPicked =
+    routePoints.length > 0 &&
+    routePoints.every(p =>
+      isReturnTrip
+        ? p.dropoff === true
+        : p.pickup === true
+    );
+
+  // const allPassengersPicked =
+  // activePassengers.length > 0 &&
+  // activePassengers.every(p =>
+  //   isReturnTrip
+  //     ? p.dropoff === true
+  //     : p.pickup === true
+  // );
   const [currentPassengerIndex, setCurrentPassengerIndex] = useState(0);
   const [locationId, setLocationId] = useState(null);
   const [driverLocation, setDriverLocation] = useState({
@@ -129,6 +209,8 @@ const [routePoints, setRoutePoints] = useState(
       <script>
         var tripType = "${tripType}";
         var passengers = ${JSON.stringify(passengers)};
+        console.log("🗺️ WebView passengers:", passengers);
+var isReturnTrip = ${isReturnTrip};
  
         var map = L.map('map', { zoomControl: false }).setView([${startLat}, ${startLng}], 13);
  
@@ -141,8 +223,12 @@ const [routePoints, setRoutePoints] = useState(
  
         if (tripType === "route") {
           passengers.forEach(function(p) {
+              console.log("🗺️ Marker check:", p);
           if (p.pickup_lat && p.pickup_lng){
+           var label = isReturnTrip ? "Drop Point" : "Pickup Point";
+             console.log("🟡 Passenger coords:", p.passenger_name, p.pickup_lat, p.pickup_lng);
               L.marker([p.pickup_lat, p.pickup_lng]).addTo(map).bindPopup("Passenger: " + p.passenger_name);
+                
             }
           });
         }
@@ -160,13 +246,35 @@ const [routePoints, setRoutePoints] = useState(
  
         var carMarker = L.marker([${startLat}, ${startLng}], { icon: carIcon }).addTo(map);
  
-        fetch("https://router.project-osrm.org/route/v1/driving/${startLng},${startLat};${endLng},${endLat}?overview=full&geometries=geojson")
-          .then(function(res) { return res.json(); })
-          .then(function(data) {
-            var coords = data.routes[0].geometry.coordinates.map(function(c) { return [c[1], c[0]]; });
-            L.polyline(coords, { color: '#2563eb', weight: 5, opacity: 0.8, lineJoin: 'round' }).addTo(map);
-            map.fitBounds(L.polyline(coords).getBounds(), { padding: [50, 50] });
-          });
+        // fetch("https://router.project-osrm.org/route/v1/driving/${startLng},${startLat};${endLng},${endLat}?overview=full&geometries=geojson")
+        //   .then(function(res) { return res.json(); })
+        //   .then(function(data) {
+        //     var coords = data.routes[0].geometry.coordinates.map(function(c) { return [c[1], c[0]]; });
+        //     L.polyline(coords, { color: '#2563eb', weight: 5, opacity: 0.8, lineJoin: 'round' }).addTo(map);
+        //     map.fitBounds(L.polyline(coords).getBounds(), { padding: [50, 50] });
+        //   });
+
+        var baseRoute = null;
+
+fetch("https://router.project-osrm.org/route/v1/driving/${startLng},${startLat};${endLng},${endLat}?overview=full&geometries=geojson")
+  .then(function(res) { return res.json(); })
+  .then(function(data) {
+
+    var coords = data.routes[0].geometry.coordinates.map(function(c) {
+      return [c[1], c[0]];
+    });
+
+    baseRoute = L.polyline(coords, {
+      color: '#2563eb',
+      weight: 5,
+      opacity: 0.8,
+      lineJoin: 'round'
+    }).addTo(map);
+
+    map.fitBounds(baseRoute.getBounds(), {
+      padding: [50, 50]
+    });
+  });
  
         window.updateCarLocation = function(lat, lng) {
           carMarker.setLatLng([lat, lng]);
@@ -179,6 +287,11 @@ var currentRoute = null;
 var destinationMarker = null;
  
 window.navigateToPassenger = function(lat, lng) {
+
+  if (baseRoute) {
+    map.removeLayer(baseRoute);
+    baseRoute = null;
+  }
  
   // remove old route
   if (currentRoute) {
@@ -230,6 +343,10 @@ window.clearRoute = function() {
 };
 
 window.navigateToDestination = function(lat, lng) {
+if (baseRoute) {
+   map.removeLayer(baseRoute);
+   baseRoute = null;
+}
 
   if (currentRoute) {
     map.removeLayer(currentRoute);
@@ -276,12 +393,56 @@ window.navigateToDestination = function(lat, lng) {
     if (currentStep === "idle") {
       console.log("🚀 Shuttle → Navigating");
 
-      setCurrentStep("final");
+//     setCurrentStep("final");
 
-      webViewRef.current.injectJavaScript(`
-      window.navigateToDestination(${endLat}, ${endLng});
-      true;
-    `);
+// const distanceToEnd = getDistance(
+//   driverLocation.lat,
+//   driverLocation.lng,
+//   endLat,
+//   endLng
+// );
+
+// console.log("🚀 Initial Distance:", distanceToEnd);
+
+// // if (distanceToEnd < 50) {
+//   if(distanceToEnd < 100){
+//   console.log("✅ Already near destination");
+//   setCurrentStep("near_end");
+// }
+
+// webViewRef.current.injectJavaScript(`
+//   window.navigateToDestination(${endLat}, ${endLng});
+//   true;
+// `);
+
+setCurrentStep("final");
+currentStepRef.current = "final"; // IMPORTANT FIX
+
+setTimeout(() => {
+
+  const distanceToEnd = getDistance(
+    driverLocation.lat,
+    driverLocation.lng,
+    endLat,
+    endLng
+  );
+
+  console.log("🚀 Initial Distance:", distanceToEnd);
+
+  if (distanceToEnd < 120) {
+    console.log("✅ Already near destination");
+
+    setCurrentStep("near_end");
+    currentStepRef.current = "near_end";
+  }
+
+}, 500);
+
+webViewRef.current.injectJavaScript(`
+  window.navigateToDestination(${endLat}, ${endLng});
+  true;
+`);
+
     }
 
     else if (currentStep === "near_end") {
@@ -292,290 +453,271 @@ window.navigateToDestination = function(lat, lng) {
   };
 
 
-const endWholeTrip = async () => {
-  try {
-    if (!locationId) {
-      console.log("❌ locationId missing");
-      return;
-    }
-
-    // 🔴 Step 1: Deactivate driver location AND update trip schedule flags
-    const formData = new FormData();
-    formData.append("location_id", locationId);
-
-    const response = await axiosInstance.put(
-      `/api/mobile/location/deactivate/${tripData.driver_id}`,
-      formData,
-      { headers: { "Content-Type": "multipart/form-data" } }
-    );
-
-    if (response.status === 200) {
-      console.log("✅ Trip ended & flags updated via deactivate API");
-
-      // Stop tracking immediately
-      setTripStarted(false);
-
-      // 🔴 Step 2: Navigate to dashboard
-      Alert.alert(
-        "Trip Completed",
-        "Redirecting to Dashboard",
-        [
-          {
-            text: "OK",
-            onPress: () => navigation.navigate("Dashboard"),
-          },
-        ],
-        { cancelable: false }
-      );
-    }
-  } catch (err) {
-    console.log("❌ End trip error:", err?.response?.data || err);
-  }
-};
-
-
-
-console.log("🔵 BEFORE useEffect tripData:", tripData?.id);
-
-useEffect(() => {
-    console.log("🚀 useEffect TRIGGERED");
-  console.log("🚀 tripData inside useEffect:", tripData?.id);
-  const startTrip = async () => {
+  const endWholeTrip = async () => {
     try {
-      console.log("🚀 ===== START TRIP FLOW =====");
+      if (!locationId) {
+        console.log("❌ locationId missing");
+        return;
+      }
 
-      console.log("📌 Trip Data:", {
-        trip_id: tripData.id,
-        driver_id: tripData.driver_id,
-        agency_id: tripData.agency_id,
-        company_id: tripData.company_id,
-        startLat,
-        startLng
-      });
-
-      // 1️⃣ CREATE LOCATION
+      // 🔴 Step 1: Deactivate driver location AND update trip schedule flags
       const formData = new FormData();
-      formData.append("driver_id", tripData.driver_id);
-      formData.append("trip_id", tripData.id);
-      formData.append("agency_id", tripData.agency_id);
-      formData.append("latitude", startLat);
-      formData.append("longitude", startLng);
-      formData.append("speed", 0);
-      formData.append("accuracy", 0);
-      formData.append("company_id", tripData.company_id || null);
-      
-      formData.append("is_active", "true");
-      formData.append("start_date", new Date().toISOString());
-      formData.append("end_date", new Date().toISOString());
+      formData.append("location_id", locationId);
+   
+      // formData.append("trip_leg", tripData.leg);
+       formData.append("trip_leg", leg);
 
-      console.log("📤 Sending LOCATION request...");
-
-      const locRes = await axiosInstance.post(
-        "/api/mobile/location",
+      const response = await axiosInstance.put(
+        `/api/mobile/location/deactivate/${tripData.driver_id}`,
         formData,
         { headers: { "Content-Type": "multipart/form-data" } }
       );
 
-      console.log("📥 LOCATION RESPONSE FULL:", locRes);
-      console.log("📥 LOCATION RESPONSE DATA:", locRes.data);
+      if (response.status === 200) {
+        console.log("✅ Trip ended & flags updated via deactivate API");
 
-      // ✅ IMPORTANT FIX
-      const newLocationId = locRes.data.location_id;
-      console.log("📌 Extracted location_id:", newLocationId);
+        // Stop tracking immediately
+        setTripStarted(false);
 
-      setLocationId(newLocationId);
-
-      if (locRes.status !== 200) {
-        console.log("❌ Location create failed:", locRes.data);
-        return;
+        // 🔴 Step 2: Navigate to dashboard
+        Alert.alert(
+          "Trip Completed",
+          "Redirecting to Dashboard",
+          [
+            {
+              text: "OK",
+              onPress: () => navigation.navigate("Dashboard"),
+            },
+          ],
+          { cancelable: false }
+        );
       }
+    } catch (err) {
+      console.log("❌ End trip error:", err?.response?.data || err);
+    }
+  };
 
-      console.log("✅ Location created successfully");
 
-      // 2️⃣ STORE ROUTE POINTS
-      if (!isShuttle) {
-        console.log("📌 Preparing route points...");
-        console.log("📦 RAW routePoints:", routePoints);
-console.log("📦 tripData.route_point:", tripData?.route_point);
 
-        const minimalPoints = routePoints.map(p => ({
-          
-          passenger_id: p.passenger_id,
-          passenger_name: p.passenger_name,
-          passenger_phone: p.passenger_phone,
-          dropoff: p.pickup ?? false,
-          ispresent: p.ispresent ?? true,
-          timestamp: p.timestamp || new Date().toISOString()
-        }));
+  console.log("🔵 BEFORE useEffect tripData:", tripData?.id);
 
-console.log("📦 FINAL minimalPoints:", minimalPoints);
+  useEffect(() => {
+    console.log("🚀 useEffect TRIGGERED");
+    console.log("🚀 tripData inside useEffect:", tripData?.id);
+    const startTrip = async () => {
+      try {
+        console.log("🚀 ===== START TRIP FLOW =====");
 
-        console.log("📦 Route Points Payload:", minimalPoints);
-
-        console.log("📤 Sending ROUTE POINTS request with:");
-        console.log({
+        console.log("📌 Trip Data:", {
           trip_id: tripData.id,
           driver_id: tripData.driver_id,
           agency_id: tripData.agency_id,
-          location_id: newLocationId, // ✅ FIXED
+          company_id: tripData.company_id,
+          startLat,
+          startLng
         });
 
-        const routeRes = await axiosInstance.post(
-          "/api/mobile/route-points",
-          new URLSearchParams({
+        // 1️⃣ CREATE LOCATION
+        const formData = new FormData();
+        formData.append("driver_id", tripData.driver_id);
+        formData.append("trip_id", tripData.id);
+        formData.append("agency_id", tripData.agency_id);
+        formData.append("latitude", startLat);
+        formData.append("longitude", startLng);
+        formData.append("speed", 0);
+        formData.append("accuracy", 0);
+        formData.append("company_id", tripData.company_id || null);
+
+        formData.append("is_active", "true");
+        formData.append("start_date", new Date().toISOString());
+        formData.append("end_date", new Date().toISOString());
+
+        console.log("📤 Sending LOCATION request...");
+
+        const locRes = await axiosInstance.post(
+          "/api/mobile/location",
+          formData,
+          { headers: { "Content-Type": "multipart/form-data" } }
+        );
+
+        console.log("📥 LOCATION RESPONSE FULL:", locRes);
+        console.log("📥 LOCATION RESPONSE DATA:", locRes.data);
+
+        // ✅ IMPORTANT FIX
+        const newLocationId = locRes.data.location_id;
+        console.log("📌 Extracted location_id:", newLocationId);
+
+        setLocationId(newLocationId);
+
+        if (locRes.status !== 200) {
+          console.log("❌ Location create failed:", locRes.data);
+          return;
+        }
+
+        console.log("✅ Location created successfully");
+
+        // 2️⃣ STORE ROUTE POINTS
+        if (!isShuttle) {
+          console.log("📌 Preparing route points...");
+          console.log("📦 RAW routePoints:", routePoints);
+          console.log("📦 tripData.route_point:", tripData?.route_point);
+
+
+          const minimalPoints = routePoints.map(p => ({
+            passenger_id: p.passenger_id,
+            passenger_name: p.passenger_name,
+            passenger_phone: p.passenger_phone,
+            // If return trip, we are starting fresh to track dropoffs
+            pickup: false,
+            dropoff: false,
+            // ispresent: p.ispresent ?? true,
+            ispresent: p.ispresent,
+            timestamp: new Date().toISOString()
+          }));
+
+
+          console.log("📦 FINAL minimalPoints:", minimalPoints);
+          console.log("📤 route_point JSON:", JSON.stringify(minimalPoints));
+
+          console.log("📦 Route Points Payload:", minimalPoints);
+
+          console.log("📤 Sending ROUTE POINTS request with:");
+          console.log({
             trip_id: tripData.id,
             driver_id: tripData.driver_id,
             agency_id: tripData.agency_id,
             location_id: newLocationId, // ✅ FIXED
-            route_point: JSON.stringify(minimalPoints),
-          }).toString(),
-          {
-            headers: {
-              "Content-Type": "application/x-www-form-urlencoded",
-            },
+          });
+
+          const routeRes = await axiosInstance.post(
+            "/api/mobile/route-points",
+            new URLSearchParams({
+              trip_id: tripData.id,
+              driver_id: tripData.driver_id,
+              agency_id: tripData.agency_id,
+              location_id: newLocationId, // ✅ FIXED
+              route_point: JSON.stringify(minimalPoints),
+            }).toString(),
+            {
+              headers: {
+                "Content-Type": "application/x-www-form-urlencoded",
+              },
+            }
+          );
+
+          console.log("📥 ROUTE POINT RESPONSE FULL:", routeRes);
+          console.log("📥 ROUTE POINT RESPONSE DATA:", routeRes.data);
+
+          if (routeRes.status !== 200) {
+            console.log("❌ Route points store failed");
+            return;
           }
-        );
 
-        console.log("📥 ROUTE POINT RESPONSE FULL:", routeRes);
-        console.log("📥 ROUTE POINT RESPONSE DATA:", routeRes.data);
-
-        if (routeRes.status !== 200) {
-          console.log("❌ Route points store failed");
-          return;
+          console.log("✅ Route points stored successfully");
         }
 
-        console.log("✅ Route points stored successfully");
+        console.log("🎯 Trip started successfully");
+        setTripStarted(true);
+
+        console.log("🚀 ===== END TRIP FLOW =====");
+
+      } catch (err) {
+        console.log("❌ Start trip error:", err);
+        console.log("❌ Error response:", err.response?.data);
       }
+    };
 
-      console.log("🎯 Trip started successfully");
-      setTripStarted(true);
-
-      console.log("🚀 ===== END TRIP FLOW =====");
-
-    } catch (err) {
-      console.log("❌ Start trip error:", err);
-      console.log("❌ Error response:", err.response?.data);
-    }
-  };
-
-  startTrip();
-}, []);
+    startTrip();
+  }, []);
 
 
   useEffect(() => {
-    if (!tripStarted) return;
+    if (!tripStarted || !locationId) return;
 
     let subscription;
 
     const startTracking = async () => {
       const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== "granted") {
-        console.log(" Location permission denied");
-        return;
-      }
+      if (status !== "granted") return;
 
       subscription = await Location.watchPositionAsync(
         {
           accuracy: Location.Accuracy.High,
-          timeInterval: 1000,
-          distanceInterval: 0
+          timeInterval: 3000,
+          distanceInterval: 5
         },
         async (location) => {
-          const { latitude, longitude, speed, heading, accuracy } = location.coords;
+          const { latitude, longitude, speed, accuracy } = location.coords;
 
-          console.log("📍 Live:", latitude, longitude);
-
-          //  UPDATE MAP
+          // ✅ Update map UI
           webViewRef.current.injectJavaScript(
             `window.updateCarLocation(${latitude}, ${longitude}); true;`
           );
 
-          //  UPDATE STATE
-          setDriverLocation({
-            lat: latitude,
-            lng: longitude
-          });
+          setDriverLocation({ lat: latitude, lng: longitude });
 
+          // FINAL DESTINATION CHECK
+// if (currentStepRef.current === "final") {
+if (
+  currentStepRef.current === "final" ||
+  currentStep === "final"
+) {
+  const distanceToEnd = getDistance(
+    latitude,
+    longitude,
+    endLat,
+    endLng
+  );
 
+  console.log("📍 Distance To End:", distanceToEnd);
+  
 
-          //  PASSENGER LOGIC
-          const currentPassenger = passengers[currentPassengerIndex];
+  // // if (distanceToEnd < 50) {
+    if(distanceToEnd < 180){
+    console.log("✅ Reached Final Destination");
 
-          if (currentPassenger && currentStepRef.current === "navigating") {
-          
-const targetLat = currentPassenger.pickup_lat;
-const targetLng = currentPassenger.pickup_lng;
-
-const distance = getDistance(
+    setCurrentStep("near_end");
+  }
+console.log("FINAL CHECK:", {
+  currentStep: currentStep,
+  currentStepRef: currentStepRef.current,
   latitude,
   longitude,
-  targetLat,
-  targetLng
-);
-console.log("📏 Checking passenger:", currentPassenger?.passenger_name);
-console.log("📏 Distance:", distance);
-console.log("📏 Active ID:", activePassengerId);
-            if (isShuttle) {
-              if (distanceToEnd < 100) {
-                console.log("🏁 Shuttle Near End");
+  endLat,
+  endLng,
+  distanceToEnd
+});
+    // tracking effect
+          // setCurrentStep(prev => {
+          //   if (distanceToEnd < 100 && prev === "final") {
+          //     // if (distanceToEnd < 100) {
+          //     console.log(" Checking near_end: distance=", distanceToEnd, "prev=", prev);
+          //     console.log(" Near Final Destination");
+          //     return "near_end";
+          //   }
+          //   return prev;
+          // });
+}
 
-                setCurrentStep("near_end");
-              }
-            }
-
-            if (distance < 50) {
-              console.log(" REACHED PASSENGER");
-
-              setCurrentStep("reached");
-
-              webViewRef.current.injectJavaScript(`
-              window.clearRoute();
-              true;
-            `);
-            }
-          }
-
-          const distanceToEnd = getDistance(latitude, longitude, endLat, endLng);
-
-          console.log(" Distance to END:", distanceToEnd);
-
-          // keep ref in sync
-
-
-          // tracking effect
-          setCurrentStep(prev => {
-            if (distanceToEnd < 100 && prev === "final") {
-            // if (distanceToEnd < 100) {
-              console.log(" Checking near_end: distance=", distanceToEnd, "prev=", prev);
-              console.log(" Near Final Destination");
-              return "near_end";
-            }
-            return prev;
-          });
-
-
-
-          //  SEND LIVE LOCATION TO BACKEND
+          // ✅ THIS IS THE CORRECT PLACE FOR PUT
           try {
             const formData = new FormData();
             formData.append("driver_id", tripData.driver_id);
-            formData.append("trip_id", tripData.id);
-            formData.append("agency_id", tripData.agency_id);
             formData.append("latitude", latitude);
             formData.append("longitude", longitude);
             formData.append("speed", speed || 0);
-            formData.append("heading", heading || 0);
             formData.append("accuracy", accuracy || 0);
-            formData.append("vehicle_id", tripData.vehicle_id || "");
-            formData.append("trip_type", tripData.trip_type);
-            formData.append("location_id", locationId);
 
-            await axiosInstance.post("/api/mobile/location", formData, {
-              headers: { "Content-Type": "multipart/form-data" }
-            });//dev if not working un comment 571 to 580
+            await axiosInstance.put(
+              `/api/mobile/location/${locationId}`, // 👈 UPDATE EXISTING
+              formData,
+              {
+                headers: { "Content-Type": "multipart/form-data" }
+              }
+            );
 
           } catch (err) {
-            console.log(" Location API error:", err);
+            console.log("❌ Update location error:", err);
           }
         }
       );
@@ -586,8 +728,8 @@ console.log("📏 Active ID:", activePassengerId);
     return () => {
       if (subscription) subscription.remove();
     };
+  }, [tripStarted, locationId]);
 
-  }, [tripStarted]);
 
   // PanResponder — ONLY on drag handle, NOT on map or list
   const panResponder = useRef(
@@ -609,88 +751,75 @@ console.log("📏 Active ID:", activePassengerId);
     })
   ).current;
 
-  const toggleDropOff = (id) => {
+  const togglePickup = (id) => {
     setPickedStatus((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
 
 
   const getPassengerStatus = (item) => {
-    const isPicked = item.dropoff || pickedStatus[item.passenger_id];
-    if (isPicked) return "dropped";
+    if (isReturnTrip) {
+      if (item.dropoff === true) return "dropped";
+    } else {
+      if (item.pickup === true) return "picked";
+    }
 
     if (activePassengerId !== item.passenger_id) {
       return "idle";
     }
 
-    // ACTIVE passenger → check distance
-    // const distance = getDistance(
-    //   driverLocation.lat,
-    //   driverLocation.lng,
-    //   item.pickup_lat,
-    //   item.pickup_lng
-    // );
+    const distance = getDistance(
+      driverLocation.lat,
+      driverLocation.lng,
+      item.pickup_lat,
+      item.pickup_lng
+    );
 
-const lat = item.pickup_lat;
-const lng = item.pickup_lng;
-const distance = getDistance(
-  driverLocation.lat,
-  driverLocation.lng,
-  lat,
-  lng
-);
-
-    console.log("Distance for", item.passenger_id, ":", distance);
-
-    if (distance < 50) {
-      return "reached";
-    }
-
-    return "navigating";
+    return distance < 50 ? "reached" : "navigating";
   };
 
 
 
+  
 
   const removePassenger = (passengerId) => {
-
     if (isShuttle) {
       console.log(" Remove disabled for shuttle trip");
       return;
     }
+
     Alert.alert(
       "Remove Passenger",
       "Are you sure you want to remove this passenger?",
       [
-        {
-          text: "Cancel",
-          style: "cancel",
-        },
+        { text: "Cancel", style: "cancel" },
         {
           text: "OK",
           style: "destructive",
           onPress: async () => {
 
-            //  1. Update ispresent = false
+            // 1️⃣ Update locally
             const updatedPoints = routePoints.map(p =>
               p.passenger_id === passengerId
                 ? { ...p, ispresent: false }
                 : p
             );
-console.log("📦 Sending routePoints:", updatedPoints);
-            //  2. Update UI (remove visually)
-            setRoutePoints(updatedPoints.filter(p => p.ispresent !== false));
 
-            //  3. Send FULL array to backend
+            // 2️⃣ Update UI
+             setRoutePoints(updatedPoints.filter(p => p.ispresent !== false));
+            //setRoutePoints(updatedPoints);
+
+            // 3️⃣ ✅ USE PUT (NOT POST)
             try {
-
+              // const res = await axiosInstance.put(
+              //   `/api/mobile/route-points/${locationId}`, 
+              // // 👈 CHANGE HERE
               const res = await axiosInstance.post("/api/mobile/route-points",
                 new URLSearchParams({
                   trip_id: tripData.id,
                   driver_id: tripData.driver_id,
                   agency_id: tripData.agency_id,
-                  location_id: locationId,
-                  // route_points: JSON.stringify(updatedPoints),
+                  location_id: locationId, // ✅ ADD THIS
                   route_point: JSON.stringify(updatedPoints),
                 }).toString(),
                 {
@@ -698,18 +827,17 @@ console.log("📦 Sending routePoints:", updatedPoints);
                     "Content-Type": "application/x-www-form-urlencoded",
                   },
                 }
-              );///dev if not working un comment 685 to 700
+              );
 
-              // if (!res.ok) {
-              if (res.status !== 200){
-                console.log(" Failed to update ispresent");
+              if (res.status !== 200) {
+                console.log("❌ Failed to update ispresent");
                 return;
               }
 
-              console.log(" Passenger marked absent");
+              console.log("✅ Passenger marked absent");
 
             } catch (err) {
-              console.log("Remove passenger error", err);
+              console.log("❌ Remove passenger error", err);
             }
           },
         },
@@ -719,8 +847,15 @@ console.log("📦 Sending routePoints:", updatedPoints);
   };
 
   const renderPassenger = ({ item }) => {
+    console.log("CHECK STATUS:", {
+      name: item.passenger_name,
+      pickup: item.pickup,
+      dropoff: item.dropoff,
+      isReturnTrip
+    });
     const isCurrent =
       passengers[currentPassengerIndex]?.passenger_id === item.passenger_id;
+
 
     return (
       <View style={styles.passengerCard}>
@@ -738,18 +873,15 @@ console.log("📦 Sending routePoints:", updatedPoints);
               if (status === "idle") {
                 setActivePassengerId(item.passenger_id);
                 setCurrentStep("navigating");
-const lat = item.pickup_lat;
-const lng = item.pickup_lng;
+                const lat = item.pickup_lat;
+                const lng = item.pickup_lng;
 
-webViewRef.current.injectJavaScript(`
+                webViewRef.current.injectJavaScript(`
   window.navigateToPassenger(${lat}, ${lng});
   true;
 `);
 
-            //     webViewRef.current.injectJavaScript(`
-            //   window.navigateToPassenger(${item.pickup_lat}, ${item.pickup_lng});
-            //   true;
-            // `);
+
               }
 
               // BLOCK CLICK during navigation
@@ -761,14 +893,20 @@ webViewRef.current.injectJavaScript(`
               //  UPDATED LOGIC (YOUR CHANGE)
               else if (status === "reached") {
 
-                // // 1. Update locally
+
+               
                 const updatedPoints = routePoints.map(p =>
                   p.passenger_id === item.passenger_id
-                    ? { ...p, dropoff:true}
+                    ? {
+                      ...p,
+                      pickup: isReturnTrip ? false : true,   // ✅ pickup for forward trip
+                      dropoff: isReturnTrip ? true : p.dropoff, // ✅ dropoff for return
+                    }
                     : p
                 );
 
-console.log("📦 Sending routePoints (REMOVE):", updatedPoints);
+
+                console.log("📦 Sending routePoints (REMOVE):", updatedPoints);
 
 
                 setRoutePoints(updatedPoints);
@@ -778,6 +916,8 @@ console.log("📦 Sending routePoints (REMOVE):", updatedPoints);
 
                   const res = await axiosInstance.post(
                     "/api/mobile/route-points",
+                  // const res = await axiosInstance.put(
+                  //   `/api/mobile/route-points/${locationId}`,
                     new URLSearchParams({
                       trip_id: tripData.id,
                       driver_id: tripData.driver_id,
@@ -794,7 +934,7 @@ console.log("📦 Sending routePoints (REMOVE):", updatedPoints);
                   );//dev if not uncomment 781 to 796
 
                   // if (!res.ok) {
-                  if (res.status !== 200){
+                  if (res.status !== 200) {
                     console.log("❌ Failed to update dropoff");
                     return;
                   }
@@ -802,7 +942,7 @@ console.log("📦 Sending routePoints (REMOVE):", updatedPoints);
                   console.log(" dropoff updated");
 
                   // UI cleanup
-                  toggleDropOff(item.passenger_id);
+                  togglePickup(item.passenger_id);
                   // setActivePassengerId(null);
                   // setCurrentStep("idle"); // reset after pickup
 
@@ -830,8 +970,12 @@ console.log("📦 Sending routePoints (REMOVE):", updatedPoints);
               {(() => {
                 const status = getPassengerStatus(item);
 
+                // if (status === "dropped") return "Dropped ✓";
+                // if (status === "idle") return "Start DropOff";
+                // if (status === "navigating") return "On the Way";
+                // if (status === "reached") return "End Trip";
                 if (status === "dropped") return "Dropped ✓";
-                if (status === "idle") return "Start DropOff";
+                if (status === "idle") return isReturnTrip ? "Start DropOff" : "Start Pickup";
                 if (status === "navigating") return "On the Way";
                 if (status === "reached") return "End Trip";
 
@@ -860,8 +1004,9 @@ console.log("📦 Sending routePoints (REMOVE):", updatedPoints);
           )}
 
           {/*  REMOVE PASSENGER BUTTON */}
+
           {/* {!item.pickup && !pickedStatus[item.passenger_id] && ( */}
-          {!item.dropoff && !pickedStatus[item.passenger_id] && (
+          {!(isReturnTrip ? item.dropoff : item.pickup) && (
             <TouchableOpacity
               onPress={() => removePassenger(item.passenger_id)}
               style={{
@@ -896,6 +1041,7 @@ console.log("📦 Sending routePoints (REMOVE):", updatedPoints);
       {/* Map — takes full screen, no gesture interference */}
       <View style={styles.mapContainer}>
         <WebView
+        key={webKey} 
           ref={webViewRef}
           originWhitelist={["*"]}
           source={{ html }}
@@ -943,29 +1089,15 @@ console.log("📦 Sending routePoints (REMOVE):", updatedPoints);
                   return;                 //  VERY IMPORTANT (stops route logic)
                 }
 
-                //  FIX: allow reached also
-                if (currentStep === "idle" || currentStep === "reached") {
-                  console.log(" Moving to FINAL");
+   
 
-                  setCurrentStep("final");
+if (!isShuttle) {
 
-                  webViewRef.current.injectJavaScript(`
-      window.clearRoute();
-      window.navigateToDestination(${endLat}, ${endLng});
-      true;
-    `);
-                }
+  console.log("✅ Route Trip Completed");
 
-                else if (currentStep === "near_end") {
-                  console.log(" Completing Trip");
+  endWholeTrip();
+}
 
-                  // setCurrentStep("completed");
-                  endWholeTrip();
-                }
-
-                else if (currentStep === "final") {
-                  console.log(" Still on the way");
-                }
               }}
             >
 
@@ -979,9 +1111,9 @@ console.log("📦 Sending routePoints (REMOVE):", updatedPoints);
                   }
 
                   //  your existing route logic (unchanged)
-                  if (currentStep === "idle") return "Complete Trip";
-                  if (currentStep === "final") return "On the Way";
-                  if (currentStep === "near_end") return "Complete Trip";
+                  // if (currentStep === "idle") return "Go To Final Destination";
+                  // if (currentStep === "final") return "On the Way";
+                  // if (currentStep === "near_end") return "Complete Trip";
 
                   return "Complete Trip";
                 })()}
