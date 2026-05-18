@@ -31,12 +31,7 @@ const ProfileScreen = () => {
     <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
       {/* HEADER */}
       <LinearGradient colors={["#2E6CF6", "#1C4ED8"]} style={styles.header}>
-        {/* <View style={styles.headerTop}>
-          <TouchableOpacity onPress={() => navigation.goBack()}>
-            <Ionicons name="arrow-back" size={22} color="#fff" />
-          </TouchableOpacity>
-          <Text style={styles.headerTitle}>My Profile</Text>
-        </View> */}
+       
 
         <View style={styles.profileCenter}>
           <View style={styles.avatar}>

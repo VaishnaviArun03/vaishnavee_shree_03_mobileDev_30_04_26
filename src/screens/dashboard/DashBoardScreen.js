@@ -104,26 +104,7 @@ console.log("Trips after filter:", filteredTrips);
     }, 400);
   };
 
-// const splitTrips = (trip) => {
-//   const trips = [];
 
-//   // A → B
-//   if (trip.is_active !== false) {
-//     trips.push({
-//       ...trip,
-//       leg: "A_TO_B",
-//       isReturnTrip: false
-//     });
-//   }
-
-//   // B → A
-//   if (trip.two_way_isActive || trip.way === "two_way") {
-//     const returnTrip = buildReturnTripData(trip);
-//     if (returnTrip) trips.push(returnTrip);
-//   }
-
-//   return trips;
-// };
 const splitTrips = (trip) => {
   const trips = [];
 
@@ -138,11 +119,11 @@ const splitTrips = (trip) => {
 
       isReturnTrip: false,
 
-      // 🔥 LEG SPECIFIC RESPONSE
+      //  LEG SPECIFIC RESPONSE
       legResponse: trip.driver_response,
       legReason: trip.driver_reason,
 
-      // 🔥 LEG SPECIFIC STATUS
+      //  LEG SPECIFIC STATUS
       legStatus:
         trip.driver_response === "accepted"
           ? "ACTIVE"
@@ -167,11 +148,11 @@ const splitTrips = (trip) => {
         
       leg: "B_TO_A",
 
-      // ✅ CORRECT
+      // CORRECT
         legResponse: trip.driver_response_two_way,
         legReason: trip.driver_reason_two_way,
 
-        // 🔥 LEG SPECIFIC STATUS
+        // LEG SPECIFIC STATUS
         legStatus:
           trip.driver_response_two_way === "accepted"
             ? "ACTIVE"
@@ -196,9 +177,7 @@ console.log("After split:", filteredTrips.flatMap(splitTrips));
       const currentTime = now.toTimeString().slice(0, 5);
 
       todayTrips.forEach((trip) => {
-  //       todayTrips
-  // .flatMap(splitTrips)
-  // .forEach((trip) => {
+  
        
    const startTime =
   trip.leg === "B_TO_A"
@@ -211,11 +190,7 @@ if (!startTime) return;
 const tripStart = startTime.slice(0, 5); //new code upto this
         
 
-// if (
-//           tripStart === currentTime &&
-//           !showStartPopup &&
-//           navigationRef.getCurrentRoute()?.name !== "MapScreen"
-//         ) 
+
 if (
   tripStart === currentTime &&
   !showStartPopup &&
@@ -360,16 +335,7 @@ console.log("ALL TRIPS:", allTripsData);
   }
 
 console.log("Selected Date:", selectedDate);
-// const splitAndSortedTrips = filteredTrips
-//   .flatMap(splitTrips)
-//   .sort((a, b) => {
-//     const timeA =
-//       a.leg === "B_TO_A" ? a.two_way_start_time : a.one_way_start_time;
-//     const timeB =
-//       b.leg === "B_TO_A" ? b.two_way_start_time : b.one_way_start_time;
 
-//     return (timeA || "").localeCompare(timeB || "");
-//   });
  const splitAndSortedTrips = [...todayTrips].sort((a, b) => {
    const timeA = a.leg === "B_TO_A" ? a.two_way_start_time : a.one_way_start_time;
   const timeB = b.leg === "B_TO_A" ? b.two_way_start_time : b.one_way_start_time;
@@ -487,25 +453,7 @@ splitAndSortedTrips.map((trip, index) => (
                 <View style={styles.tripHeader}>
                   <Text style={styles.tripCompany}>{trip.company_name}({trip.leg === "B_TO_A" ? "DropOff" : "Pickup"})</Text>
 
-                  {/* <View
-                    style={[
-                      styles.statusBadge,
-                      trip.status?.toLowerCase() === "completed" && {
-                        backgroundColor: "#DCFCE7",
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.statusText,
-                        trip.status?.toLowerCase() === "completed" && {
-                          color: "#16A34A",
-                        },
-                      ]}
-                    >
-                      {trip.status}
-                    </Text>
-                  </View> */}
+                  
                   <View
   style={[
     styles.statusBadge,
@@ -560,10 +508,7 @@ splitAndSortedTrips.map((trip, index) => (
 
                 <TouchableOpacity
                   style={styles.viewBtn}
-                  // onPress={() =>
-                  //    navigation.navigate("TripDetails", { trip })
-
-                  // }
+                 
                   onPress={() =>
   navigation.navigate("TripDetails", { 
     trip,

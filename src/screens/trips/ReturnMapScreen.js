@@ -82,13 +82,7 @@ export default function ReturnMapScreen({ route, navigation }) {
 
  const [routePoints, setRoutePoints] = useState([]);
 
-// const [routePoints, setRoutePoints] = useState(
-//     (tripData.route_point || []).map(p => ({
-//       ...p,
-//       pickup: p.pickup ?? false,
-//       ispresent: p.ispresent ?? true
-//     }))
-//   );
+
 
 const getInitialRoutePoints = () => {
   let parsed = tripData.route_point;
@@ -146,10 +140,7 @@ useEffect(() => {
   const [currentStep, setCurrentStep] = useState("idle");
   const currentStepRef = useRef(currentStep);
 
-  // const allPassengersPicked = routePoints.every(p => p.pickup === true);old
-  // const activePassengers = routePoints.filter(
-  // p => p.ispresent !== false
-// );
+ 
   const allPassengersPicked =
     routePoints.length > 0 &&
     routePoints.every(p =>
@@ -158,13 +149,7 @@ useEffect(() => {
         : p.pickup === true
     );
 
-  // const allPassengersPicked =
-  // activePassengers.length > 0 &&
-  // activePassengers.every(p =>
-  //   isReturnTrip
-  //     ? p.dropoff === true
-  //     : p.pickup === true
-  // );
+ 
   const [currentPassengerIndex, setCurrentPassengerIndex] = useState(0);
   const [locationId, setLocationId] = useState(null);
   const [driverLocation, setDriverLocation] = useState({
@@ -393,30 +378,10 @@ if (baseRoute) {
     if (currentStep === "idle") {
       console.log("🚀 Shuttle → Navigating");
 
-//     setCurrentStep("final");
 
-// const distanceToEnd = getDistance(
-//   driverLocation.lat,
-//   driverLocation.lng,
-//   endLat,
-//   endLng
-// );
-
-// console.log("🚀 Initial Distance:", distanceToEnd);
-
-// // if (distanceToEnd < 50) {
-//   if(distanceToEnd < 100){
-//   console.log("✅ Already near destination");
-//   setCurrentStep("near_end");
-// }
-
-// webViewRef.current.injectJavaScript(`
-//   window.navigateToDestination(${endLat}, ${endLng});
-//   true;
-// `);
 
 setCurrentStep("final");
-currentStepRef.current = "final"; // IMPORTANT FIX
+currentStepRef.current = "final"; 
 
 setTimeout(() => {
 
@@ -517,7 +482,7 @@ webViewRef.current.injectJavaScript(`
           startLng
         });
 
-        // 1️⃣ CREATE LOCATION
+        // 1️ CREATE LOCATION
         const formData = new FormData();
         formData.append("driver_id", tripData.driver_id);
         formData.append("trip_id", tripData.id);
@@ -543,7 +508,7 @@ webViewRef.current.injectJavaScript(`
         console.log("📥 LOCATION RESPONSE FULL:", locRes);
         console.log("📥 LOCATION RESPONSE DATA:", locRes.data);
 
-        // ✅ IMPORTANT FIX
+        //  IMPORTANT FIX
         const newLocationId = locRes.data.location_id;
         console.log("📌 Extracted location_id:", newLocationId);
 
@@ -556,7 +521,7 @@ webViewRef.current.injectJavaScript(`
 
         console.log("✅ Location created successfully");
 
-        // 2️⃣ STORE ROUTE POINTS
+        // 2️ STORE ROUTE POINTS
         if (!isShuttle) {
           console.log("📌 Preparing route points...");
           console.log("📦 RAW routePoints:", routePoints);
@@ -649,7 +614,7 @@ webViewRef.current.injectJavaScript(`
         async (location) => {
           const { latitude, longitude, speed, accuracy } = location.coords;
 
-          // ✅ Update map UI
+          //  Update map UI
           webViewRef.current.injectJavaScript(
             `window.updateCarLocation(${latitude}, ${longitude}); true;`
           );
@@ -687,19 +652,10 @@ console.log("FINAL CHECK:", {
   endLng,
   distanceToEnd
 });
-    // tracking effect
-          // setCurrentStep(prev => {
-          //   if (distanceToEnd < 100 && prev === "final") {
-          //     // if (distanceToEnd < 100) {
-          //     console.log(" Checking near_end: distance=", distanceToEnd, "prev=", prev);
-          //     console.log(" Near Final Destination");
-          //     return "near_end";
-          //   }
-          //   return prev;
-          // });
+  
 }
 
-          // ✅ THIS IS THE CORRECT PLACE FOR PUT
+          //  THIS IS THE CORRECT PLACE FOR PUT
           try {
             const formData = new FormData();
             formData.append("driver_id", tripData.driver_id);
@@ -798,28 +754,28 @@ console.log("FINAL CHECK:", {
           style: "destructive",
           onPress: async () => {
 
-            // 1️⃣ Update locally
+            // 1️ Update locally
             const updatedPoints = routePoints.map(p =>
               p.passenger_id === passengerId
                 ? { ...p, ispresent: false }
                 : p
             );
 
-            // 2️⃣ Update UI
+            // 2️ Update UI
              setRoutePoints(updatedPoints.filter(p => p.ispresent !== false));
             //setRoutePoints(updatedPoints);
 
-            // 3️⃣ ✅ USE PUT (NOT POST)
+            // 3️  USE PUT (NOT POST)
             try {
               // const res = await axiosInstance.put(
               //   `/api/mobile/route-points/${locationId}`, 
-              // // 👈 CHANGE HERE
+              // //  CHANGE HERE
               const res = await axiosInstance.post("/api/mobile/route-points",
                 new URLSearchParams({
                   trip_id: tripData.id,
                   driver_id: tripData.driver_id,
                   agency_id: tripData.agency_id,
-                  location_id: locationId, // ✅ ADD THIS
+                  location_id: locationId, //  ADD THIS
                   route_point: JSON.stringify(updatedPoints),
                 }).toString(),
                 {
@@ -899,8 +855,8 @@ console.log("FINAL CHECK:", {
                   p.passenger_id === item.passenger_id
                     ? {
                       ...p,
-                      pickup: isReturnTrip ? false : true,   // ✅ pickup for forward trip
-                      dropoff: isReturnTrip ? true : p.dropoff, // ✅ dropoff for return
+                      pickup: isReturnTrip ? false : true,   //  pickup for forward trip
+                      dropoff: isReturnTrip ? true : p.dropoff, //  dropoff for return
                     }
                     : p
                 );
@@ -970,10 +926,7 @@ console.log("FINAL CHECK:", {
               {(() => {
                 const status = getPassengerStatus(item);
 
-                // if (status === "dropped") return "Dropped ✓";
-                // if (status === "idle") return "Start DropOff";
-                // if (status === "navigating") return "On the Way";
-                // if (status === "reached") return "End Trip";
+                
                 if (status === "dropped") return "Dropped ✓";
                 if (status === "idle") return isReturnTrip ? "Start DropOff" : "Start Pickup";
                 if (status === "navigating") return "On the Way";
@@ -1110,10 +1063,7 @@ if (!isShuttle) {
                     if (currentStep === "near_end") return "Complete Trip";
                   }
 
-                  //  your existing route logic (unchanged)
-                  // if (currentStep === "idle") return "Go To Final Destination";
-                  // if (currentStep === "final") return "On the Way";
-                  // if (currentStep === "near_end") return "Complete Trip";
+                
 
                   return "Complete Trip";
                 })()}

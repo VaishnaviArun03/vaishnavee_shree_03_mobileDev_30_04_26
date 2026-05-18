@@ -16,8 +16,6 @@ export const AuthProvider = ({ children }) => {
   const restoreSession = async () => {
     try {
 
-    //    await SecureStore.deleteItemAsync("token");
-    // await SecureStore.deleteItemAsync("driver");
       const storedToken = await SecureStore.getItemAsync("token");
       const storedDriver = await SecureStore.getItemAsync("driver");
 

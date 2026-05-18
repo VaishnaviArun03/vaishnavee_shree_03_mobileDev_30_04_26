@@ -32,7 +32,7 @@ console.log(" TOKEN FROM LOGIN:", response.data.access_token);
 
 export const getCurrentUser = async (token) => {
   // const response = await api.get("/api/auth/me", {//local
-  const response = await axiosInstance.get("api/auth/me",{
+  const response = await axiosInstance.get("/api/auth/me",{
     headers: {
       Authorization: `Bearer ${token}`,
     },

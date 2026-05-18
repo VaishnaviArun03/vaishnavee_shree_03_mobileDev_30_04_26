@@ -394,7 +394,7 @@ window.navigateToDestination = function(lat, lng) {
               trip_id: tripData.id,
               driver_id: tripData.driver_id,
               agency_id: tripData.agency_id,
-              location_id: newLocationId, // ✅ FIXED
+              location_id: newLocationId, 
               route_point: JSON.stringify(minimalPoints),
             }).toString(),
             {
@@ -445,8 +445,8 @@ window.navigateToDestination = function(lat, lng) {
       subscription = await Location.watchPositionAsync(
         {
           accuracy: Location.Accuracy.High,
-          timeInterval: 1000,
-          distanceInterval: 0
+          timeInterval: 2000,
+          distanceInterval: 5
         },
         async (location) => {
           const { latitude, longitude, speed, heading, accuracy } = location.coords;
@@ -473,16 +473,16 @@ window.navigateToDestination = function(lat, lng) {
             const distance = getDistance(
               latitude,
               longitude,
-              // currentPassenger.starting_lat,
+              
               currentPassenger.pickup_lat,
               currentPassenger.pickup_lng
-              // currentPassenger.starting_lng
+              
             );
             console.log("📏 Checking passenger:", currentPassenger?.passenger_name);
             console.log("📏 Distance:", distance);
             console.log("📏 Active ID:", activePassengerId);
             if (isShuttle) {
-              if (distanceToEnd < 100) {
+              if (distanceToEnd < 150) {
                 console.log("🏁 Shuttle Near End");
 
                 setCurrentStep("near_end");
@@ -509,15 +509,24 @@ window.navigateToDestination = function(lat, lng) {
 
 
           // tracking effect
-          setCurrentStep(prev => {
-            if (distanceToEnd < 100 && prev === "final") {
-              // if (distanceToEnd < 100) {
-              console.log(" Checking near_end: distance=", distanceToEnd, "prev=", prev);
-              console.log(" Near Final Destination");
-              return "near_end";
-            }
-            return prev;
-          });
+          // setCurrentStep(prev => {
+          //   if (distanceToEnd < 100 && prev === "final") {
+          //     // if (distanceToEnd < 100) {
+          //     console.log(" Checking near_end: distance=", distanceToEnd, "prev=", prev);
+          //     console.log(" Near Final Destination");
+          //     return "near_end";
+          //   }
+          //   return prev;
+          // });
+          if (
+  // currentStepRef.current === "final" &&
+   (currentStepRef.current === "final" || currentStep === "final") &&
+  distanceToEnd <= 150
+) {
+  console.log("🏁 Near Final Destination");
+
+  setCurrentStep("near_end");
+}
 
 
 
